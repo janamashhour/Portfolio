@@ -1,0 +1,151 @@
+/* src/components/book.css
+   Styles for the flipbook. The important idea: every "leaf" is a sheet of paper
+   that rotates 180 degrees around its left edge (the spine). */
+
+/* Dark, slightly blurred layer that covers the whole screen behind the book */
+.book-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    background: rgba(40, 28, 20, 0.6);
+    backdrop-filter: blur(3px);
+    animation: book-fade 0.4s ease both;
+  }
+  
+  @keyframes book-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  
+  /* The area the book sits in. "perspective" is what makes the page turns look 3D. */
+  .book-stage {
+    --w: min(88vw, 900px); /* total width of the open book */
+    width: var(--w);
+    height: calc(var(--w) * 0.68);
+    max-height: 72vh;
+    perspective: 2400px;
+    transition: transform 0.8s ease;
+  }
+  
+  /* A closed book shows only one half, so shift it to stay in the middle */
+  .book-stage.shift-left { transform: translateX(-25%); }
+  .book-stage.shift-right { transform: translateX(25%); }
+  
+  .book {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+  }
+  
+  /* One sheet of paper: sits on the right half, hinged at its left edge */
+  .leaf {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 50%;
+    height: 100%;
+    transform-origin: left center;
+    transform-style: preserve-3d;
+    cursor: pointer;
+    /* the z-index change waits half the flip so the page never "pops" through others */
+    transition: transform 0.9s cubic-bezier(0.4, 0.1, 0.2, 1), z-index 0s 0.45s;
+  }
+  
+  .leaf.flipped { transform: rotateY(-180deg); }
+  
+  /* One side of a sheet */
+  .face {
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    padding: 8%;
+    overflow: hidden;
+    backface-visibility: hidden; /* hide a side when it is facing away */
+    -webkit-backface-visibility: hidden;
+    background-color: #fff4e0; /* paper */
+    color: #5a4636;
+    font-family: Georgia, 'Times New Roman', serif;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  }
+  
+  /* The back side is pre-rotated so it appears the right way round after the flip */
+  .face.back { transform: rotateY(180deg); }
+  
+  /* A soft shadow near the spine makes pages look curved */
+  .face.front { background-image: linear-gradient(to right, rgba(0, 0, 0, 0.14), transparent 9%); }
+  .face.back { background-image: linear-gradient(to left, rgba(0, 0, 0, 0.14), transparent 9%); }
+  
+  .face h2 {
+    margin: 0 0 0.6em;
+    font-size: clamp(18px, 2.6vw, 30px);
+  }
+  
+  .face p {
+    margin: 0;
+    font-size: clamp(13px, 1.6vw, 18px);
+    line-height: 1.6;
+  }
+  
+  .face img {
+    display: block;
+    max-width: 100%;
+    max-height: 45%;
+    margin: 0 0 0.8em;
+    border-radius: 8px;
+  }
+  
+  /* Covers */
+  .face.hard {
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    border-radius: 4px 12px 12px 4px; /* round the outer corners only */
+  }
+  .face.back.hard { border-radius: 12px 4px 4px 12px; }
+  .cover-title { margin: 0; font-size: clamp(26px, 4.4vw, 52px); }
+  .end { opacity: 0.8; font-style: italic; }
+  
+  /* Buttons under the book */
+  .book-controls {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    color: #fff4e0;
+    font-family: Georgia, serif;
+  }
+  
+  .book-controls button,
+  .book-close {
+    border: 0;
+    border-radius: 999px;
+    background: #fff4e0;
+    color: #5a4636;
+    cursor: pointer;
+  }
+  
+  .book-controls button {
+    width: 44px;
+    height: 44px;
+    font-size: 26px;
+    line-height: 1;
+  }
+  
+  .book-controls button:disabled { opacity: 0.4; cursor: default; }
+  
+  .book-close {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    width: 44px;
+    height: 44px;
+    font-size: 28px;
+    line-height: 1;
+  }
