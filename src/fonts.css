@@ -1,0 +1,26 @@
+/* src/fonts.css
+   Loads your two fonts from src/assets/fonts.
+   Headings = Copal Std, body text = Afacad. Use them anywhere with:
+     font-family: var(--font-heading);   or   font-family: var(--font-body);  */
+
+@font-face {
+  font-family: 'Copal';
+  src: url('./assets/fonts/Copal Std Solid.otf') format('opentype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face { font-family: 'Afacad'; src: url('./assets/fonts/Afacad-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Afacad'; src: url('./assets/fonts/Afacad-Italic.ttf') format('truetype'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Afacad'; src: url('./assets/fonts/Afacad-Medium.ttf') format('truetype'); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Afacad'; src: url('./assets/fonts/Afacad-MediumItalic.ttf') format('truetype'); font-weight: 500; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Afacad'; src: url('./assets/fonts/Afacad-SemiBold.ttf') format('truetype'); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Afacad'; src: url('./assets/fonts/Afacad-SemiBoldItalic.ttf') format('truetype'); font-weight: 600; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Afacad'; src: url('./assets/fonts/Afacad-Bold.ttf') format('truetype'); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Afacad'; src: url('./assets/fonts/Afacad-BoldItalic.ttf') format('truetype'); font-weight: 700; font-style: italic; font-display: swap; }
+
+:root {
+  --font-heading: 'Copal', Georgia, serif;
+  --font-body: 'Afacad', Arial, sans-serif;
+}

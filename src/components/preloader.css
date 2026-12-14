@@ -1,0 +1,79 @@
+/* src/components/preloader.css
+   Simple loading screen: cream background, three bouncing books, a title
+   and a thin bar. Change the colours here. */
+
+.preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 50;                 /* above the room and its buttons */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  background: #fff6e6;         /* cream */
+  color: #2e2a2b;              /* ink */
+  transition: opacity 0.8s ease;
+}
+
+/* Added when it is time to leave: fade out and let clicks through. */
+.preloader.leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The three books, standing in a row */
+.preloader-books {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 92px;
+}
+
+.pre-book {
+  display: block;
+  width: 24px;
+  border-radius: 4px;
+  animation: pre-hop 1.1s ease-in-out infinite;
+}
+.pre-red    { height: 62px; background: #d9404f; animation-delay: 0s; }    /* strawberry */
+.pre-green  { height: 74px; background: #4e9a4b; animation-delay: 0.15s; } /* leaf */
+.pre-yellow { height: 56px; background: #f4d96b; animation-delay: 0.3s; }  /* butter */
+
+/* Each book hops up a little, one after another */
+@keyframes pre-hop {
+  0%, 60%, 100% { transform: translateY(0); }
+  30%           { transform: translateY(-16px); }
+}
+
+.preloader-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 400;
+  font-size: clamp(22px, 4vw, 32px);
+  letter-spacing: 0.04em;
+}
+
+/* Thin bar that fills once, over the minimum time */
+.preloader-bar {
+  width: min(180px, 50vw);
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(46, 42, 43, 0.12);
+  overflow: hidden;
+}
+.preloader-bar-fill {
+  height: 100%;
+  width: 0;
+  background: #d9404f;
+  border-radius: 999px;
+  animation: pre-fill 2.2s ease-out forwards;
+}
+@keyframes pre-fill {
+  to { width: 100%; }
+}
+
+/* If the visitor prefers less motion, keep the books still */
+@media (prefers-reduced-motion: reduce) {
+  .pre-book { animation: none; }
+}

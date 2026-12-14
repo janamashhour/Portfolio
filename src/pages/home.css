@@ -7,4 +7,62 @@ body,
   height: 100%;
   overflow: hidden;
   overscroll-behavior: none; /* Prevents mobile/trackpad bounce scrolling */
+  background: #fff6e6;
+}
+
+/* Small title, top left */
+.home-title {
+  position: fixed;
+  top: 18px;
+  left: 22px;
+  z-index: 10;
+  font-family: var(--font-heading);
+  font-size: 22px;
+  color: #2e2a2b;
+  pointer-events: none;
+}
+
+/* The four wall buttons, bottom centre */
+.wall-buttons {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  gap: 10px;
+}
+.wall-buttons button {
+  padding: 8px 18px;
+  border: 2px solid #2e2a2b;
+  border-radius: 999px;
+  background: #fff6e6;
+  color: #2e2a2b;
+  font-family: var(--font-body);
+  font-size: 15px;
+  cursor: pointer;
+}
+.wall-buttons button:hover {
+  background: #d9404f;
+  border-color: #d9404f;
+  color: #fff;
+}
+
+/* The name of whatever you point at */
+.hover-label {
+  position: fixed;
+  /* left and top are set by home.jsx so the title floats just above the mouse */
+  left: -999px;
+  top: -999px;
+  transform: translate(-50%, -100%);
+  z-index: 10;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: #2e2a2b;
+  color: #fff6e6;
+  font-family: var(--font-body);
+  font-size: 16px;
+  pointer-events: none;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(46, 42, 43, 0.25);
 }
