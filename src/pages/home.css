@@ -66,3 +66,21 @@ body,
   white-space: nowrap;
   box-shadow: 0 4px 12px rgba(46, 42, 43, 0.25);
 }
+
+/* The titles that float over things in the room (like labels on a model) */
+.floating-title {
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(46, 42, 43, 0.82);
+  color: #fff6e6;
+  font-family: var(--font-body);
+  font-size: 15px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  user-select: none;
+  transition: opacity 0.3s;
+}
+.floating-title.hidden {
+  opacity: 0;
+}

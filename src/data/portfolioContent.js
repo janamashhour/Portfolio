@@ -187,7 +187,7 @@ export const EXTRA_BOOKS = {
     pages: [
       {
         heading: 'Thanks for visiting',
-        text: 'No coins needed. A kind word or a message is the best tip. EDIT: change this text if you like.',
+        text: 'No coins needed. A kind word or a message is the best tip.',
       },
     ],
   },

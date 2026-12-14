@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { OrbitControls, useGLTF } from '@react-three/drei';
+import { OrbitControls, useGLTF, Html } from '@react-three/drei';
 import { useMemo } from 'react';
 import * as THREE from 'three';
 import Book from '../components/book';
@@ -219,7 +219,8 @@ function RoomModel({ openKey, onPick, onArrived, onReady, onHover }) {
     const now = findHovered();
     if (now !== hovered.current) {
       hovered.current = now;
-      onHover(now ? ITEMS[now].label : ''); // show / hide the floating title
+      // the mouse-following title (items with their own floating title do not need it)
+      onHover(now && !TITLE_KEYS.has(now) ? ITEMS[now].label : '');
       document.body.style.cursor = now ? 'pointer' : 'auto';
     }
     Object.keys(books.current).forEach((k) => {
@@ -287,6 +288,32 @@ function RoomModel({ openKey, onPick, onArrived, onReady, onHover }) {
 }
 
 useGLTF.preload('/portfolio.glb');
+
+// ---------- FLOATING TITLES (always visible, like labels hovering over things) ----------
+// position = [x, y, z] in the room, where the title floats. Move them here if you like.
+// "key" = the clickable object it belongs to (so the mouse-following title is not shown twice).
+const FLOATING_TITLES = [
+  { text: 'Projects', position: [0, 1.88, -1.9] }, // above the bookcase
+  { text: 'Selected work', position: [-1.85, 1.92, 0] }, // above the frames
+  { text: 'About me', position: [1.6, 0.85, 0.55], key: 'nook_book' },
+  { text: 'CV', position: [1.9, 1.88, 0.55], key: 'nook_cv' },
+  { text: 'My picks', position: [0.6, 1.4, 1.5], key: 'counter_basket' },
+  { text: 'Tip jar', position: [0, 1.4, 1.5], key: 'counter_tipjar' },
+  { text: 'Say hello', position: [-0.6, 1.35, 1.5], key: 'counter_letter' },
+];
+const TITLE_KEYS = new Set(FLOATING_TITLES.map((t) => t.key).filter(Boolean));
+
+function FloatingTitles({ hidden }) {
+  return (
+    <>
+      {FLOATING_TITLES.map((t) => (
+        <Html key={t.text} position={t.position} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+          <div className={`floating-title${hidden ? ' hidden' : ''}`}>{t.text}</div>
+        </Html>
+      ))}
+    </>
+  );
+}
 
 function CameraController({ activeAngle, onManualDrag, locked }) {
   const controlsRef = useRef();
@@ -419,6 +446,7 @@ export default function Home() {
         {/* A warm "lamp" glow near the ceiling in the middle of the room */}
         <pointLight color="#ffc488" intensity={3} position={[0, 3.2, 0]} decay={1.2} />
 
+        <FloatingTitles hidden={openKey !== null} />
         <RoomModel
           openKey={openKey}
           onPick={setOpenKey}

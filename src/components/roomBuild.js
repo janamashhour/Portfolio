@@ -15,6 +15,7 @@
 // ---------------------------------------------------------------------------
 
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 // ============================ COLOURS (change freely) =====================
 export const C = {
@@ -136,25 +137,6 @@ function redrawWhenFontLoads(texture, makeAgain) {
   });
 }
 
-// A wooden sign board with text on it (drawn with canvas). Not clickable.
-function signTexture(text) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 160;
-  const g = canvas.getContext('2d');
-  g.fillStyle = C.cream;
-  g.fillRect(0, 0, 512, 160);
-  g.fillStyle = C.ink;
-  g.font = '64px Copal, Georgia, serif';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.fillText(text, 256, 84);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  redrawWhenFontLoads(texture, () => signTexture(text));
-  return texture;
-}
-
 // A little sheet of paper drawn with canvas: a "CV" heading and grey lines.
 function paperTexture() {
   const canvas = document.createElement('canvas');
@@ -191,6 +173,9 @@ export function addExtras(scene) {
     box(chair, [0.8, 0.26, 0.16], [0, 0.5, -0.37], '#C2323F'); // arms
     box(chair, [0.8, 0.26, 0.16], [0, 0.5, 0.37], '#C2323F');
     box(chair, [0.5, 0.12, 0.7], [-0.05, 0.51, 0], C.pink); // cushion
+    // Swap this simple chair for your real armchair model (public/armchair.glb) once it loads.
+    // If the file is missing, this simple chair simply stays.
+    loadArmchair(scene, chair);
 
     // Side table
     const table = group(scene, 'deco_table', [1.6, 0, 0.55]);
@@ -198,12 +183,19 @@ export function addExtras(scene) {
     [[-0.2, -0.25], [0.2, -0.25], [-0.2, 0.25], [0.2, 0.25]].forEach(([x, z]) =>
       box(table, [0.06, 0.52, 0.06], [x, 0.26, z], C.darkWood)
     );
+    // Swap this simple table for your round side table model once it loads.
+    // If the file is missing, the simple table stays.
+    loadSideTable(scene, table);
 
     // Open book on the table (clickable: About me)
     const book = group(scene, 'nook_book', [1.6, 0.58, 0.55]);
+    book.scale.setScalar(0.78); // a little smaller so it fits on the round table top
     box(book, [0.34, 0.03, 0.5], [0, 0.015, 0], C.leaf); // cover
     box(book, [0.29, 0.04, 0.22], [0, 0.045, -0.12], C.cream, [-0.07, 0, 0]); // left pages
     box(book, [0.29, 0.04, 0.22], [0, 0.045, 0.12], C.cream, [0.07, 0, 0]); // right pages
+    // Swap these simple boxes for your open-book model once it loads. This group keeps its name
+    // (nook_book), so hovering and clicking still open "About me". If the file is missing, the boxes stay.
+    loadOpenBook(book);
 
     // CV paper pinned to the wall (clickable: CV)
     const cv = group(scene, 'nook_cv', [1.96, 1.5, 0.55]);
@@ -217,38 +209,29 @@ export function addExtras(scene) {
     cv.add(paper);
     ball(cv, 0.03, [-0.02, 0.3, 0], C.strawberry); // pin
 
-    // Sign above the nook
-    const nookSign = group(scene, 'deco_nook_sign', [1.97, 1.85, -0.25]);
-    box(nookSign, [0.04, 0.34, 1.0], [0, 0, 0], C.darkWood);
-    const nookText = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.28), new THREE.MeshBasicMaterial({ map: signTexture('About me') }));
-    nookText.rotation.y = -Math.PI / 2; // face the middle of the room
-    nookText.position.set(-0.025, 0, 0);
-    nookSign.add(nookText);
-
     // A little plant (decoration)
     const plant = group(scene, 'deco_plant', [1.7, 0, 1.45]);
     cyl(plant, 0.14, 0.26, [0, 0.13, 0], C.pink);
     ball(plant, 0.2, [0, 0.42, 0], C.leaf, [1, 1.2, 1]);
     ball(plant, 0.13, [0.1, 0.62, 0.05], '#7FBF7A');
+    // Swap this simple plant for your snake plant model once it loads.
+    // If the file is missing, the simple plant stays.
+    loadPlant(scene, plant);
   }
 
   // ---------- Counter: basket (my picks), tip jar, letter (contact) ----------
   if (!scene.getObjectByName('counter_letter')) {
-    const counter = group(scene, 'deco_counter', [0, 0, 1.65]);
-    box(counter, [2.0, 0.95, 0.6], [0, 0.475, 0], C.wood); // body
-    box(counter, [2.1, 0.06, 0.72], [0, 0.98, 0], C.cream); // top
+    const counter = group(scene, 'deco_counter', [0, 0, DESK_SPOT[2]]);
+    const bodyH = DESK_HEIGHT - 0.03; // the simple counter is as tall as the desk, so the items sit right on either
+    box(counter, [1.7, bodyH, 0.6], [0, bodyH / 2, 0], C.wood); // body
+    box(counter, [1.8, 0.06, 0.72], [0, DESK_HEIGHT, 0], C.cream); // top
     box(counter, [2.0, 0.08, 0.04], [0, 0.12, -0.31], C.darkWood); // base trim
-
-    // Sign above the counter
-    const counterSign = group(scene, 'deco_counter_sign', [0, 1.75, 1.97]);
-    box(counterSign, [1.0, 0.34, 0.04], [0, 0, 0], C.darkWood);
-    const counterText = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.28), new THREE.MeshBasicMaterial({ map: signTexture('Say hello') }));
-    counterText.rotation.y = Math.PI; // face the middle of the room
-    counterText.position.set(0, 0, -0.025);
-    counterSign.add(counterText);
+    // Swap this simple counter for your desk model once it loads (the basket, jar and letter stay
+    // on top). If the file is missing, the simple counter stays.
+    loadDesk(scene, counter);
 
     // Basket with strawberries (clickable: My picks)
-    const basket = group(scene, 'counter_basket', [0.65, 1.01, 1.62]);
+    const basket = group(scene, 'counter_basket', [0.6, DESK_HEIGHT + 0.01, DESK_SPOT[2] - 0.03]);
     box(basket, [0.38, 0.2, 0.3], [0, 0.1, 0], C.darkWood);
     box(basket, [0.42, 0.04, 0.34], [0, 0.21, 0], C.wood);
     box(basket, [0.04, 0.2, 0.04], [-0.17, 0.33, 0], C.darkWood);
@@ -257,16 +240,20 @@ export function addExtras(scene) {
     ball(basket, 0.075, [-0.08, 0.26, 0], C.strawberry, [1, 1.15, 1]);
     ball(basket, 0.075, [0.07, 0.27, 0.04], C.strawberry, [1, 1.15, 1]);
     ball(basket, 0.065, [0, 0.27, -0.06], '#E8707B', [1, 1.15, 1]);
+    // Swap the simple basket + strawberries for your woven basket and strawberry models once they
+    // load. This group keeps its name (counter_basket), so hover and click still open "My picks".
+    // If a file is missing, the simple basket stays.
+    loadBasket(basket);
 
     // Tip jar (clickable: Leave a tip)
-    const jar = group(scene, 'counter_tipjar', [0, 1.01, 1.62]);
+    const jar = group(scene, 'counter_tipjar', [0, DESK_HEIGHT + 0.01, DESK_SPOT[2] - 0.03]);
     cyl(jar, 0.13, 0.32, [0, 0.16, 0], C.butter);
     cyl(jar, 0.145, 0.05, [0, 0.345, 0], C.strawberry);
     box(jar, [0.1, 0.02, 0.03], [0, 0.375, 0], C.ink); // coin slot
     cyl(jar, 0.05, 0.015, [0.0, 0.05, -0.13], '#EBB93E'); // a coin
 
     // Letter leaning on a block (clickable: Contact)
-    const letter = group(scene, 'counter_letter', [-0.65, 1.01, 1.62]);
+    const letter = group(scene, 'counter_letter', [-0.6, DESK_HEIGHT + 0.01, DESK_SPOT[2] - 0.03]);
     box(letter, [0.4, 0.06, 0.18], [0, 0.03, 0.02], C.darkWood); // stand
     box(letter, [0.36, 0.26, 0.02], [0, 0.17, -0.02], C.cream, [-0.18, 0, 0]);
     ball(letter, 0.035, [0, 0.2, -0.045], C.strawberry);
@@ -451,16 +438,6 @@ function addCozy(scene) {
   box(cup, [0.014, 0.16, 0.014], [0.01, 0.12, 0], C.butter, [0, 0, 0.15]);
   box(cup, [0.014, 0.15, 0.014], [-0.015, 0.11, 0], C.strawberry, [0, 0, -0.1]);
 
-  // ---------- Hanging vine on the nook wall, right of the CV ----------
-  const vine = group(scene, 'deco_vine', [1.93, 0, 1.1]);
-  vine.rotation.y = -Math.PI / 2; // face the middle of the room
-  box(vine, [0.012, 1.0, 0.012], [0, 1.5, 0], '#5F7F3A'); // the stem
-  for (let i = 0; i < 9; i++) {
-    const y = 2.0 - i * 0.12;
-    const side = i % 2 ? 1 : -1;
-    ball(vine, 0.075 + (i % 3) * 0.012, [side * 0.07, y, 0.02], i % 2 ? '#7A9A4E' : '#93AE5C', [1, 1.1, 0.5]);
-  }
-
   // ---------- Floor lamp, back corner of the reading nook ----------
   const lamp = group(scene, 'deco_floor_lamp', [1.8, 0, -1.4]);
   cyl(lamp, 0.16, 0.04, [0, 0.02, 0], C.darkWood, 10); // base
@@ -478,4 +455,347 @@ function addCozy(scene) {
   const glow = new THREE.PointLight('#FFC070', 1.2, 3.5, 1.5); // a small warm glow from the lamp
   glow.position.set(0, 1.4, 0);
   lamp.add(glow);
+}
+
+// ---------------------------------------------------------------------------
+// 7) YOUR ARMCHAIR MODEL (public/armchair.glb), recoloured to match the project
+//    The model came with a grey cushion and realistic wood. Its texture was
+//    repainted into public/armchair_colors.png: strawberry-red cushion + honey
+//    wood. Change those colours by editing that picture, or the numbers below.
+// ---------------------------------------------------------------------------
+const ARMCHAIR_HEIGHT = 0.85; // how tall the chair is in the room, in metres
+const ARMCHAIR_TURN = 0.55; // turns the chair to one side, in radians (0.55 is about 30 degrees). 0 = straight
+const ARMCHAIR_SPOT = [1.38, 0, -0.5]; // x, y, z  (right-hand wall, a bit back)
+
+function loadArmchair(scene, simpleChair) {
+  new GLTFLoader().load(
+    '/armchair.glb',
+    (gltf) => {
+      const model = gltf.scene;
+
+      // Scale it to the height we want, and stand it on the floor
+      const box3 = new THREE.Box3().setFromObject(model);
+      const size = box3.getSize(new THREE.Vector3());
+      model.scale.setScalar(ARMCHAIR_HEIGHT / size.y);
+      model.updateMatrixWorld(true);
+      const fitted = new THREE.Box3().setFromObject(model);
+      const centre = fitted.getCenter(new THREE.Vector3());
+      model.position.set(-centre.x, -fitted.min.y, -centre.z); // centre it, feet on y = 0
+
+      // Put it in a holder so we can turn it: the chair's front faces the middle of the room
+      const holder = new THREE.Group();
+      holder.name = 'deco_armchair_model';
+      holder.add(model);
+      holder.rotation.y = -Math.PI / 2 + ARMCHAIR_TURN; // faces the room, angled toward the side table
+      holder.position.set(...ARMCHAIR_SPOT);
+
+      // New colours: the repainted texture, plain matte material (no shiny bits)
+      const colours = new THREE.TextureLoader().load('/armchair_colors.png');
+      colours.flipY = false; // 3D model textures are not flipped
+      colours.colorSpace = THREE.SRGBColorSpace;
+      colours.anisotropy = 4;
+      const material = new THREE.MeshStandardMaterial({ map: colours, roughness: 0.9, metalness: 0 });
+      model.traverse((o) => {
+        if (o.isMesh) {
+          o.material = material;
+          o.castShadow = true;
+          o.receiveShadow = true;
+        }
+      });
+
+      scene.remove(simpleChair); // out with the simple one
+      scene.add(holder);
+    },
+    undefined,
+    () => console.warn('Could not load /armchair.glb, keeping the simple chair.')
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 8) YOUR ROUND SIDE TABLE (public/round_modern_side_table_wood.glb)
+//    The model's photo-wood texture is replaced by plain honey wood, the same
+//    colour as the shelves and counter, so it matches the flat low-poly style.
+// ---------------------------------------------------------------------------
+const TABLE_TOP_HEIGHT = 0.58; // how tall the table is, so the open book sits right on top
+const TABLE_SPOT = [1.6, 0, 0.55]; // x, y, z (right of the armchair)
+
+function loadSideTable(scene, simpleTable) {
+  new GLTFLoader().load(
+    '/round_modern_side_table_wood.glb',
+    (gltf) => {
+      const model = gltf.scene;
+
+      // Scale to the height we want, then stand it on the floor, centred
+      const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+      model.scale.setScalar(TABLE_TOP_HEIGHT / size.y);
+      model.updateMatrixWorld(true);
+      const fitted = new THREE.Box3().setFromObject(model);
+      const centre = fitted.getCenter(new THREE.Vector3());
+      model.position.set(-centre.x, -fitted.min.y, -centre.z);
+
+      const holder = new THREE.Group();
+      holder.name = 'deco_side_table_model';
+      holder.add(model);
+      holder.position.set(...TABLE_SPOT);
+
+      // Plain honey-wood material (the photo texture is not used)
+      const material = new THREE.MeshStandardMaterial({ color: C.wood, roughness: 0.85, metalness: 0 });
+      model.traverse((o) => {
+        if (o.isMesh) {
+          o.material = material;
+          o.castShadow = true;
+          o.receiveShadow = true;
+        }
+      });
+
+      scene.remove(simpleTable);
+      scene.add(holder);
+    },
+    undefined,
+    () => console.warn('Could not load the side table model, keeping the simple table.')
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 9) YOUR OPEN BOOK (public/book.glb) on the round table = the "About me" book
+//    The model has plain white materials, so we give each part a project colour:
+//    green cover, darker green inside cover, cream pages.
+// ---------------------------------------------------------------------------
+const OPEN_BOOK_WIDTH = 0.4; // how wide the open book is in the room, in metres
+
+function loadOpenBook(bookGroup) {
+  new GLTFLoader().load(
+    '/book.glb',
+    (gltf) => {
+      const model = gltf.scene;
+
+      // The group is shrunk to 78% (so it fits the table), so size the model in the group's own units.
+      const groupScale = bookGroup.scale.x || 1;
+      const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+      model.scale.setScalar(OPEN_BOOK_WIDTH / groupScale / size.x);
+      model.updateMatrixWorld(true);
+      const fitted = new THREE.Box3().setFromObject(model);
+      const centre = fitted.getCenter(new THREE.Vector3());
+      model.position.set(-centre.x, -fitted.min.y, -centre.z); // centred, resting on the table
+
+      // Turn it so the two pages spread left-to-right as you look at the wall
+      const holder = new THREE.Group();
+      holder.name = 'open_book_model';
+      holder.add(model);
+      holder.rotation.y = Math.PI / 2;
+
+      // One plain matte material per colour (the original materials are all white)
+      const make = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0 });
+      const cover = make(C.leaf);
+      const inside = make('#3B7A3A');
+      const pages = make('#FFF3DE');
+      model.traverse((o) => {
+        if (!o.isMesh) return;
+        const name = o.material && o.material.name ? o.material.name : '';
+        o.material = name.includes('inside_cover') ? inside : name.includes('cover') ? cover : pages;
+        o.castShadow = true;
+        o.receiveShadow = true;
+      });
+
+      // Out with the simple boxes, in with the model
+      while (bookGroup.children.length) bookGroup.remove(bookGroup.children[0]);
+      bookGroup.add(holder);
+    },
+    undefined,
+    () => console.warn('Could not load /book.glb, keeping the simple book.')
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 10) YOUR DESK (public/desk.glb) on the Contact wall
+//     The model was black metal and dark walnut. Its texture was repainted into
+//     public/desk_colors.png: honey wood top, strawberry-red drawers.
+// ---------------------------------------------------------------------------
+const DESK_HEIGHT = 0.85; // desk top height. The basket, jar and letter sit right on top of it
+const DESK_FACING = 0; // turn it round: 0 or Math.PI
+const DESK_SPOT = [0, 0, 1.53]; // x, y, z (pushed back against the wall; z grows if you make the desk bigger)
+
+function loadDesk(scene, simpleCounter) {
+  new GLTFLoader().load(
+    '/desk.glb',
+    (gltf) => {
+      const model = gltf.scene;
+
+      // Scale so the top is DESK_HEIGHT high, then centre it and stand it on the floor
+      const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+      model.scale.setScalar(DESK_HEIGHT / size.y);
+      model.updateMatrixWorld(true);
+      const fitted = new THREE.Box3().setFromObject(model);
+      const centre = fitted.getCenter(new THREE.Vector3());
+      model.position.set(-centre.x, -fitted.min.y, -centre.z);
+
+      // Which way the desk faces. Math.PI = drawers toward the room, 0 = turned the other way
+      // (so you see its back panel and the drawers face the wall).
+      const holder = new THREE.Group();
+      holder.name = 'deco_desk_model';
+      holder.add(model);
+      holder.rotation.y = DESK_FACING;
+      holder.position.set(...DESK_SPOT);
+
+      // The repainted texture on a plain matte material
+      const colours = new THREE.TextureLoader().load('/desk_colors.png');
+      colours.flipY = false; // 3D model textures are not flipped
+      colours.colorSpace = THREE.SRGBColorSpace;
+      colours.anisotropy = 4;
+      const material = new THREE.MeshStandardMaterial({ map: colours, roughness: 0.85, metalness: 0 });
+      model.traverse((o) => {
+        if (o.isMesh) {
+          o.material = material;
+          o.castShadow = true;
+          o.receiveShadow = true;
+          o.frustumCulled = false; // the desk has moving parts, so never skip drawing it
+        }
+      });
+
+      scene.remove(simpleCounter);
+      scene.add(holder);
+    },
+    undefined,
+    () => console.warn('Could not load /desk.glb, keeping the simple counter.')
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 11) YOUR SNAKE PLANT (public/low-poly_snake_plant.glb)
+//     The model has photo textures, so every part gets a flat project colour:
+//     leaves in three greens, a grey patterned pot and dark soil.
+// ---------------------------------------------------------------------------
+const PLANT_HEIGHT = 1.3; // how tall the plant is in the room, in metres
+const PLANT_SPOT = [1.5, 0, 1.5]; // x, y, z (in the corner; keep both under about 1.55 so the leaves do not go through the walls)
+
+function loadPlant(scene, simplePlant) {
+  new GLTFLoader().load(
+    '/low-poly_snake_plant.glb',
+    (gltf) => {
+      const model = gltf.scene;
+
+      // Scale to the height we want, centre it, and stand it on the floor
+      const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+      model.scale.setScalar(PLANT_HEIGHT / size.y);
+      model.updateMatrixWorld(true);
+      const fitted = new THREE.Box3().setFromObject(model);
+      const centre = fitted.getCenter(new THREE.Vector3());
+      model.position.set(-centre.x, -fitted.min.y, -centre.z);
+
+      const holder = new THREE.Group();
+      holder.name = 'deco_snake_plant';
+      holder.add(model);
+      holder.position.set(...PLANT_SPOT);
+
+      // Flat matte colours instead of the photo textures (the pot uses your pattern)
+      const make = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0 });
+      const greens = [make('#4E9A4B'), make('#7FBF7A'), make('#2F7A4F')]; // leaves take turns
+      // The pot is grey with your leaf pattern (public/pot_pattern.jpg) on it.
+      // The grey colour below darkens the pattern a little; change it for a lighter or darker pot.
+      const pattern = new THREE.TextureLoader().load('/pot_pattern.jpg');
+      pattern.wrapS = pattern.wrapT = THREE.RepeatWrapping;
+      pattern.flipY = false; // 3D model textures are not flipped
+      pattern.colorSpace = THREE.SRGBColorSpace;
+      pattern.anisotropy = 4;
+      const pot = new THREE.MeshStandardMaterial({ map: pattern, color: '#c8c8c8', roughness: 0.9, metalness: 0 });
+      const soil = make('#5A3A2A');
+      let leaf = 0;
+      model.traverse((o) => {
+        if (!o.isMesh) return;
+        const name = o.material && o.material.name ? o.material.name : '';
+        if (name.includes('Flowerpot')) o.material = pot;
+        else if (name.includes('Soil')) o.material = soil;
+        else o.material = greens[leaf++ % greens.length];
+        o.castShadow = true;
+        o.receiveShadow = true;
+      });
+
+      scene.remove(simplePlant);
+      scene.add(holder);
+    },
+    undefined,
+    () => console.warn('Could not load the snake plant model, keeping the simple plant.')
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 12) YOUR BASKET + STRAWBERRIES on the desk = the "My picks" object
+//     public/rustic_woven_basket_with_handle_3d_model.glb and public/strawberry_real_design.glb
+//     The photo textures are replaced with flat project colours: cream-straw basket,
+//     strawberry-red berries with green leaves.
+// ---------------------------------------------------------------------------
+const BASKET_HEIGHT = 0.5; // how tall the basket is (with its handle), in metres
+const BERRY_HEIGHT = 0.17;
+const BASKET_COLOR = '#F3DDB3'; // basket colour: warm cream straw. Try '#F2A5AE' for pink // how long one strawberry is, in metres
+
+function loadBasket(basketGroup) {
+  const loader = new GLTFLoader();
+  Promise.all([
+    loader.loadAsync('/rustic_woven_basket_with_handle_3d_model.glb'),
+    loader.loadAsync('/strawberry_real_design.glb'),
+  ])
+    .then(([basketGltf, berryGltf]) => {
+      const make = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0 });
+
+      // ---- the basket: one warm cream straw colour (so it stands out from the honey-wood desk) ----
+      const basket = basketGltf.scene;
+      const bSize = new THREE.Box3().setFromObject(basket).getSize(new THREE.Vector3());
+      basket.scale.setScalar(BASKET_HEIGHT / bSize.y);
+      basket.updateMatrixWorld(true);
+      const bFit = new THREE.Box3().setFromObject(basket);
+      const bCentre = bFit.getCenter(new THREE.Vector3());
+      basket.position.set(-bCentre.x, -bFit.min.y, -bCentre.z); // centred, standing on the desk
+      const wood = make(BASKET_COLOR);
+      basket.traverse((o) => {
+        if (o.isMesh) {
+          o.material = wood;
+          o.castShadow = true;
+          o.receiveShadow = true;
+        }
+      });
+
+      // ---- one strawberry: the bigger part is the berry (red), the smaller part the leaves (green) ----
+      const berry = berryGltf.scene;
+      const parts = [];
+      berry.traverse((o) => {
+        if (o.isMesh) {
+          const s = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
+          parts.push({ mesh: o, volume: s.x * s.y * s.z });
+        }
+      });
+      parts.sort((a, b) => b.volume - a.volume);
+      const red = make(C.strawberry);
+      const green = make(C.leaf);
+      parts.forEach((p, i) => {
+        p.mesh.material = i === 0 ? red : green;
+        p.mesh.castShadow = true;
+      });
+      const berrySize = new THREE.Box3().setFromObject(berry).getSize(new THREE.Vector3());
+      berry.scale.setScalar(BERRY_HEIGHT / berrySize.y);
+      berry.updateMatrixWorld(true);
+      const berryCentre = new THREE.Box3().setFromObject(berry).getCenter(new THREE.Vector3());
+      berry.position.sub(berryCentre); // centre the berry on its own middle so it turns nicely
+
+      // ---- put three strawberries resting in the top of the basket ----
+      const rim = BASKET_HEIGHT * 0.56 + 0.05; // a little above the basket opening, so the berries show
+      const spots = [
+        { pos: [-0.07, rim, 0.02], tilt: [0.2, 0.4, 1.0] },
+        { pos: [0.07, rim + 0.01, -0.03], tilt: [-0.3, 2.0, -0.9] },
+        { pos: [0.0, rim + 0.02, 0.05], tilt: [0.9, 1.0, 0.2] },
+      ];
+      const berries = new THREE.Group();
+      spots.forEach((sp) => {
+        const holder = new THREE.Group();
+        holder.add(berry.clone(true));
+        holder.position.set(...sp.pos);
+        holder.rotation.set(...sp.tilt);
+        berries.add(holder);
+      });
+
+      // Out with the simple boxes and balls, in with the models
+      while (basketGroup.children.length) basketGroup.remove(basketGroup.children[0]);
+      basketGroup.add(basket);
+      basketGroup.add(berries);
+    })
+    .catch(() => console.warn('Could not load the basket or strawberry model, keeping the simple basket.'));
 }
