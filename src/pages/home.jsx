@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import Book from '../components/book';
 import Preloader from '../components/preloader'; // the simple book preloader
 import { buildRoom } from '../components/roomBuild'; // colours, nook, counter, frame pictures
-import { ITEMS, FRAME_PICTURES } from '../data/portfolioContent'; // all your words + links
+import { ITEMS, FRAME_PICTURES, loadFromSupabase } from '../data/portfolioContent'; // all your words + links
 import '../fonts.css'; // Copal (headings) + Afacad (body)
 import './home.css';
 
@@ -295,7 +295,7 @@ useGLTF.preload('/portfolio.glb');
 const FLOATING_TITLES = [
   { text: 'Projects', position: [0, 1.88, -1.9] }, // above the bookcase
   { text: 'Selected work', position: [-1.85, 1.92, 0] }, // above the frames
-  { text: 'About me', position: [1.6, 0.85, 0.55], key: 'nook_book' },
+  { text: 'About me', position: [1.6, 1.05, 0.55], key: 'nook_book' },
   { text: 'CV', position: [1.9, 1.88, 0.55], key: 'nook_cv' },
   { text: 'My picks', position: [0.6, 1.4, 1.5], key: 'counter_basket' },
   { text: 'Tip jar', position: [0, 1.4, 1.5], key: 'counter_tipjar' },
@@ -365,6 +365,10 @@ export default function Home() {
   const [activeAngle, setActiveAngle] = useState(null);
   const [openKey, setOpenKey] = useState(null);
   const [showBook, setShowBook] = useState(false);
+  // Ask Supabase for the latest project text once, when the page opens
+  useEffect(() => {
+    loadFromSupabase();
+  }, []);
   const [hoverLabel, setHoverLabel] = useState(''); // name of the object under the mouse
   const labelRef = useRef(); // the floating title, moved next to the mouse
 

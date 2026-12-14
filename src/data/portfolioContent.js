@@ -1,4 +1,5 @@
 // src/data/portfolioContent.js
+import { select } from '../lib/supabase';
 // ---------------------------------------------------------------------------
 // ALL THE WORDS AND PICTURES OF YOUR PORTFOLIO LIVE HERE.
 // To change text, a link or a picture, edit this file only. You never need to
@@ -225,6 +226,65 @@ Object.entries(FRAMES).forEach(([frame, bookId]) => {
 Object.entries(EXTRA_BOOKS).forEach(([id, b]) => {
   ITEMS[id] = { label: b.label, book: { title: b.title, color: b.color, pages: b.pages } };
 });
+
+// ---------- Load the same content from Supabase ----------------------------------
+// The text above is the BACKUP. When the site opens it asks Supabase for the
+// published projects and replaces the matching books with what is in the database.
+// If Supabase is slow, offline or empty, the visitor just sees the backup above.
+// The matching is done with "book_id" (book_01 ... book_14) saved in each project row.
+function bookFromRow(r) {
+  const category = (r.categories && r.categories.name) || r.project_type || 'Project';
+  const text = r.description || r.summary || '';
+  const links = Array.isArray(r.links) && r.links.length ? r.links : undefined;
+  return {
+    label: `${r.title} · ${category}`,
+    book: {
+      title: r.title,
+      color: r.color || '#D9404F',
+      pages: [
+        { heading: r.title, image: r.thumbnail_url || undefined, alt: r.title, text },
+        {
+          heading: category,
+          text: links ? 'See it in action:' : `A ${category} project by ${NAME}.`,
+          links,
+        },
+      ],
+    },
+  };
+}
+
+export async function loadFromSupabase() {
+  try {
+    const rows = await select(
+      'projects',
+      'select=book_id,title,summary,description,thumbnail_url,color,links,project_type,categories(name)' +
+        '&status=eq.published&book_id=not.is.null&order=sort_order'
+    );
+    rows.forEach((r) => {
+      if (ITEMS[r.book_id]) ITEMS[r.book_id] = bookFromRow(r); // only known books
+    });
+    // The frames show the same books, so point them at the fresh ones
+    Object.entries(FRAMES).forEach(([frame, bookId]) => {
+      ITEMS[frame] = ITEMS[bookId];
+    });
+
+    // About page: use the bio from the database when you have written one
+    const [profile] = await select('profile', 'select=bio,email,behance_url,linkedin_url&profile_id=eq.1');
+    if (profile) {
+      const about = ITEMS.nook_book.book.pages[0];
+      if (profile.bio) about.text = profile.bio;
+      const contact = ITEMS.counter_letter.book.pages;
+      if (profile.email) contact[0].text = `I would love to hear about your project or just say hi. Write to me at ${profile.email}.`;
+      const links = [];
+      if (profile.behance_url) links.push({ label: 'Behance', url: profile.behance_url });
+      if (profile.linkedin_url) links.push({ label: 'LinkedIn', url: profile.linkedin_url });
+      if (links.length) contact[1].links = links;
+    }
+  } catch (err) {
+    // Not a problem: the backup text above is already in place.
+    console.warn('Supabase content not loaded, using the built-in content.', err);
+  }
+}
 
 // Pictures that go inside the three frames
 export const FRAME_PICTURES = {

@@ -188,7 +188,7 @@ export function addExtras(scene) {
     loadSideTable(scene, table);
 
     // Open book on the table (clickable: About me)
-    const book = group(scene, 'nook_book', [1.6, 0.58, 0.55]);
+    const book = group(scene, 'nook_book', [1.6, TABLE_TOP_HEIGHT, 0.55]); // sits right on top of the table
     book.scale.setScalar(0.78); // a little smaller so it fits on the round table top
     box(book, [0.34, 0.03, 0.5], [0, 0.015, 0], C.leaf); // cover
     box(book, [0.29, 0.04, 0.22], [0, 0.045, -0.12], C.cream, [-0.07, 0, 0]); // left pages
@@ -258,6 +258,10 @@ export function addExtras(scene) {
     box(letter, [0.36, 0.26, 0.02], [0, 0.17, -0.02], C.cream, [-0.18, 0, 0]);
     ball(letter, 0.035, [0, 0.2, -0.045], C.strawberry);
     box(letter, [0.36, 0.03, 0.025], [0, 0.265, -0.02], C.sky, [-0.18, 0, 0]);
+    // Swap this simple letter for your retro computer model once it loads. This group keeps its
+    // name (counter_letter), so hover and click still open "Say hello". If the file is missing,
+    // the simple letter stays.
+    loadRetroComputer(letter);
   }
 }
 
@@ -516,7 +520,7 @@ function loadArmchair(scene, simpleChair) {
 //    The model's photo-wood texture is replaced by plain honey wood, the same
 //    colour as the shelves and counter, so it matches the flat low-poly style.
 // ---------------------------------------------------------------------------
-const TABLE_TOP_HEIGHT = 0.58; // how tall the table is, so the open book sits right on top
+const TABLE_TOP_HEIGHT = 0.65; // how tall the table is, so the open book sits right on top
 const TABLE_SPOT = [1.6, 0, 0.55]; // x, y, z (right of the armchair)
 
 function loadSideTable(scene, simpleTable) {
@@ -561,7 +565,7 @@ function loadSideTable(scene, simpleTable) {
 //    The model has plain white materials, so we give each part a project colour:
 //    green cover, darker green inside cover, cream pages.
 // ---------------------------------------------------------------------------
-const OPEN_BOOK_WIDTH = 0.4; // how wide the open book is in the room, in metres
+const OPEN_BOOK_WIDTH = 0.5; // how wide the open book is in the room, in metres
 
 function loadOpenBook(bookGroup) {
   new GLTFLoader().load(
@@ -798,4 +802,60 @@ function loadBasket(basketGroup) {
       basketGroup.add(berries);
     })
     .catch(() => console.warn('Could not load the basket or strawberry model, keeping the simple basket.'));
+}
+
+// ---------------------------------------------------------------------------
+// 13) YOUR RETRO COMPUTER (public/retro_computer_v2.glb) = the "Say hello" object
+//     The model is plain grey, so it is repainted in project colours: cream case,
+//     soft green screen, a strawberry-red mouse.
+// ---------------------------------------------------------------------------
+const COMPUTER_WIDTH = 0.5; // how wide the computer is on the desk, in metres
+
+function loadRetroComputer(letterGroup) {
+  new GLTFLoader().load(
+    '/retro_computer_v2.glb',
+    (gltf) => {
+      const model = gltf.scene;
+
+      // Size it, centre it, and stand it on the desk
+      const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+      model.scale.setScalar(COMPUTER_WIDTH / size.x);
+      model.updateMatrixWorld(true);
+      const fitted = new THREE.Box3().setFromObject(model);
+      const centre = fitted.getCenter(new THREE.Vector3());
+      model.position.set(-centre.x, -fitted.min.y, -centre.z);
+
+      // Turn it so the screen faces you
+      const holder = new THREE.Group();
+      holder.name = 'retro_computer_model';
+      holder.add(model);
+      holder.rotation.y = 0; // turned 180° from before (change to Math.PI to flip it back)
+
+      // The model has a tiny 64x64 picture that paints it (grey case, dark screen). I repainted that
+      // picture (public/retro_computer_colors.png): cream case, soft green screen. We keep the
+      // blocky pixel look by turning smoothing off.
+      const colours = new THREE.TextureLoader().load('/retro_computer_colors.png');
+      colours.flipY = false; // 3D model textures are not flipped
+      colours.colorSpace = THREE.SRGBColorSpace;
+      colours.magFilter = THREE.NearestFilter;
+      colours.minFilter = THREE.NearestFilter;
+      const material = new THREE.MeshStandardMaterial({ map: colours, roughness: 0.85, metalness: 0 });
+      // Two small parts get their own colour: a strawberry-red mouse and dark brown wires
+      const mouse = new THREE.MeshStandardMaterial({ color: C.strawberry, roughness: 0.85, metalness: 0 });
+      const wire = new THREE.MeshStandardMaterial({ color: '#5A3A2A', roughness: 0.85, metalness: 0 });
+      model.traverse((o) => {
+        if (!o.isMesh) return;
+        const part = (o.parent && o.parent.name ? o.parent.name : '').split('_')[0];
+        o.material = part === 'mouse' ? mouse : part === 'wire' ? wire : material;
+        o.castShadow = true;
+        o.receiveShadow = true;
+      });
+
+      // Out with the simple letter, in with the computer
+      while (letterGroup.children.length) letterGroup.remove(letterGroup.children[0]);
+      letterGroup.add(holder);
+    },
+    undefined,
+    () => console.warn('Could not load the retro computer model, keeping the simple letter.')
+  );
 }
